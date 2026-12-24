@@ -63,9 +63,9 @@ class ChannelAdmin(TwoStepCreateMixin[Channel], LockMixinAdmin[Channel], BaseAdm
 
     def get_readonly_fields(self, request: HttpRequest, obj: Channel | None = None) -> "_ListOrTuple[str]":
         if obj and obj.pk == config.SYSTEM_EMAIL_CHANNEL:
-            return ["name", "organization", "project", "parent", "protocol", "locked"]
+            return ["name", "organization", "project", "protocol", "locked"]
         if obj and obj.pk:
-            return ["parent", "organization", "protocol", "locked", "project"]
+            return ["organization", "protocol", "locked", "project"]
         return []
 
     @link(change_form=True, change_list=False)  # type: ignore[arg-type]
