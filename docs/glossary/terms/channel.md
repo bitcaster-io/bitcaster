@@ -17,6 +17,10 @@ to <glossary:Distribution List>
 
 Bitcaster knows two type of channels:
 
+!!! note
+
+    Bitcaster Community Edition supports Project Channels only.
+
 #### Abstract Channels
 
 These channels are created at Organization level, they cannot be used directly until not

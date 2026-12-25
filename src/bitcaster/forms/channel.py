@@ -11,7 +11,7 @@ from .unfold import UnfoldAdminSelect2Widget
 class ChannelBaseForm(forms.ModelForm["Channel"]):
     class Meta:
         model = Channel
-        fields = ("organization", "project", "name", "dispatcher", "active", "parent")
+        fields = ("organization", "project", "name", "dispatcher", "active")
 
 
 class ChannelChangeForm(Scoped2FormMixin[Channel], ChannelBaseForm):
@@ -19,16 +19,18 @@ class ChannelChangeForm(Scoped2FormMixin[Channel], ChannelBaseForm):
 
     class Meta:
         model = Channel
-        fields = ("organization", "project", "name", "dispatcher", "active", "parent")
+        fields = ("organization", "project", "name", "dispatcher", "active")
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        if not self.instance.pk and "project" in self.fields:
+            self.fields["project"].required = True
 
     def clean(self) -> dict[str, Any]:
         cleaned_data = super().clean()
         project = self.cleaned_data.get("project")
         organization = self.cleaned_data.get("organization")
-        parent = self.cleaned_data.get("parent")
         if organization and project and organization.pk != project.organization.pk:
             self.add_error("project", "Project does not belong selected organization.")
-        if parent and organization.pk != parent.organization.pk:
-            self.add_error("parent", "Parent does not belong same organization.")
 
         return cleaned_data  # type: ignore[return-value]

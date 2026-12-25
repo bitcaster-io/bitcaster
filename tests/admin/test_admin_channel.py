@@ -56,19 +56,6 @@ def gmail_channel(db: Any) -> Channel:
 
 
 @pytest.fixture
-def alien_channel(db: Any) -> Channel:
-    from testutils.factories import ChannelFactory, OrganizationFactory
-
-    from bitcaster.dispatchers import GMailDispatcher
-
-    return ChannelFactory(
-        organization=OrganizationFactory(name="alien"),
-        dispatcher=fqn(GMailDispatcher),
-        config={"username": "username", "password": "password", "timeout": 3},
-    )
-
-
-@pytest.fixture
 def channel_template(gmail_channel: "Channel") -> Channel:
     from testutils.factories.channel import ChannelFactory
 
@@ -160,20 +147,14 @@ def test_get_readonly_fields(app: DjangoTestApp, gmail_channel: "Channel") -> No
 
 
 @pytest.mark.wizard
-def test_add_create_abstract_for_org(app: DjangoTestApp, gmail_channel: "Channel") -> None:
-    # Create Abstract Channel for provided organization
+def test_add_requires_project_and_hides_parent(app: DjangoTestApp, gmail_channel: "Channel") -> None:
     url = reverse("admin:bitcaster_channel_add")
     res: DjangoWebtestResponse = app.get(f"{url}?organization={gmail_channel.organization.pk}")
     frm: "WebTestForm" = res.forms["channel_form"]
+    assert "parent" not in frm.fields
     frm["name"] = "Channel-1"
     res = frm.submit()
-    assert res.status_code == 302
-    assert Channel.objects.filter(
-        name="Channel-1",
-        organization=gmail_channel.organization,
-        project=None,
-        parent=None,
-    ).exists()
+    assert_form_error(res, "project", "This field is required.")
 
 
 @pytest.mark.wizard
@@ -195,21 +176,10 @@ def test_add_new_channel_for_project(app: DjangoTestApp, gmail_channel: "Channel
     ).exists()
 
 
-@pytest.mark.wizard
-def test_inherit_channel_for_project(app: DjangoTestApp, channel_template: "Channel") -> None:
-    # Create Program Channel for provided project
-    url = reverse("admin:bitcaster_channel_add")
-    res = app.get(f"{url}?organization={channel_template.organization.pk}")
-    res.forms["channel_form"]["parent"].force_value(channel_template.pk)
-    res.forms["channel_form"]["name"] = "Channel-2"
-    res = res.forms["channel_form"].submit()
-    assert res.status_code == 302
-    assert Channel.objects.filter(
-        name="Channel-2",
-        organization=channel_template.organization,
-        project=None,
-        parent=channel_template,
-    ).exists()
+def test_change_hides_parent(app: DjangoTestApp, gmail_channel: "Channel") -> None:
+    url = reverse("admin:bitcaster_channel_change", args=[gmail_channel.pk])
+    res = app.get(url)
+    assert "parent" not in res.forms["channel_form"].fields
 
 
 @pytest.mark.wizard
@@ -266,21 +236,6 @@ def test_add_channel_filter_by_type(
     url = reverse("admin:bitcaster_channel_changelist")
     res = app.get(f"{url}?type={flt}")
     assert res.status_code == 200
-
-
-def test_add_channel_with_parent(
-    app: DjangoTestApp,
-    alien_channel: "Channel",
-    channel_template: "Channel",
-) -> None:
-    url = reverse("admin:bitcaster_channel_add")
-    res = app.get(url)
-    res.forms["channel_form"]["organization"] = channel_template.organization.pk
-    res.forms["channel_form"]["parent"].force_value(alien_channel.pk)
-    res.forms["channel_form"]["name"] = "Channel-2"
-    res = res.forms["channel_form"].submit()
-    assert res.status_code == 200
-    assert_form_error(res, "parent", "Parent does not belong same organization.")
 
 
 def test_lock_unlock(app: DjangoTestApp, gmail_channel: Channel) -> None:
