@@ -12,6 +12,7 @@ from django.core import checks
 from django.utils.module_loading import import_string
 
 from .config import env
+from .utils.sentry import init_sentry
 
 E001 = checks.Error(
     "'%s' is not a valid function fully qualified name" % env("AGENT_FILESYSTEM_VALIDATOR"),
@@ -44,8 +45,6 @@ W002 = checks.Warning(
 
 @checks.register("config")
 def check_sentry(app_configs: AppConfig, **kwargs: Any) -> list[checks.CheckMessage]:
-    from .config.fragments.sentry import init_sentry
-
     if settings.SENTRY_DSN:
         try:
             init_sentry(True)

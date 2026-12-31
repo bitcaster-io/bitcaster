@@ -1,7 +1,11 @@
+import logging
+
 import sentry_sdk
 from sentry_sdk.integrations.django import DjangoIntegration
 
 from django.conf import settings
+
+logger = logging.getLogger(__name__)
 
 
 def init_sentry(raise_exception: bool = False) -> bool:
@@ -19,4 +23,5 @@ def init_sentry(raise_exception: bool = False) -> bool:
     except Exception:
         if raise_exception:
             raise
+        logger.exception("Unable to initialise Sentry")
         return False
