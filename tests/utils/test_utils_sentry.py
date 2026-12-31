@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 from exceptiongroup import suppress
 
 import pytest
+from unittest import mock
 
 from bitcaster.utils.sentry import init_sentry
 
@@ -22,3 +23,11 @@ def test_init_sentry_success(settings: "SettingsWrapper") -> None:
     settings.SENTRY_DSN = ""
 
     assert init_sentry(False)
+
+
+def test_init_sentry_logs_failure(settings: "SettingsWrapper") -> None:
+    settings.SENTRY_DSN = "-"
+
+    with mock.patch("bitcaster.utils.sentry.logger") as logger:
+        assert not init_sentry()
+    logger.exception.assert_called_once()
